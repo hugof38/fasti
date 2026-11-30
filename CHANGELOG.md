@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Fixes from an independent usability review. Several are breaking; the
-crate is pre-1.0 and they close silent-wrong-answer paths.
+## [0.3.0] - 2026-11-30
+
+The crate and `fasti-dates` at one version again. Schedules now keep
+accrual and payment dates apart, ACT/ACT ICMA measures a schedule's
+accrual periods, and `ScheduleBuilder` defaults to bond conventions.
+Most of the rest comes from an independent usability review. Several
+changes are breaking: the crate is pre-1.0, and they close paths that
+gave silently wrong answers.
 
 ### Breaking
 
