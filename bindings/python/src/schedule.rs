@@ -536,12 +536,21 @@ pub fn _rebuild_schedule(
     origin: &Bound<'_, PyAny>,
     ops: &Bound<'_, PyList>,
 ) -> PyResult<PySchedule> {
+    // Pickles from before 0.3 hold a bare date list, or a generated
+    // schedule's ten arguments without the payment ones.
+    if let Ok(dates) = origin.extract::<Vec<DateArg>>() {
+        return replay(PySchedule::from_dates(dates, None)?, ops);
+    }
     let g = origin.cast::<PyTuple>()?;
     let at = |i: usize| g.get_item(i);
-    let mut schedule = if g.len() == 2 {
+    let schedule = if g.len() == 2 {
         PySchedule::from_dates(at(0)?.extract()?, at(1)?.extract()?)?
     } else {
-        let payment = at(10)?.cast_into::<PyTuple>()?;
+        let (payment_convention, payment_calendar, payment_lag) = if g.len() > 10 {
+            at(10)?.extract()?
+        } else {
+            (None, None, 0)
+        };
         PySchedule::new(
             at(0)?.extract()?,
             at(1)?.extract()?,
@@ -553,11 +562,16 @@ pub fn _rebuild_schedule(
             at(7)?.extract()?,
             at(8)?.extract()?,
             at(9)?.extract()?,
-            payment.get_item(0)?.extract()?,
-            payment.get_item(1)?.extract()?,
-            payment.get_item(2)?.extract()?,
+            payment_convention,
+            payment_calendar,
+            payment_lag,
         )?
     };
+    replay(schedule, ops)
+}
+
+/// Apply pickled slices to a rebuilt schedule.
+fn replay(mut schedule: PySchedule, ops: &Bound<'_, PyList>) -> PyResult<PySchedule> {
     for entry in ops.iter() {
         let entry = entry.cast_into::<PyTuple>()?;
         let cutoff: DateArg = entry.get_item(1)?.extract()?;

@@ -352,15 +352,13 @@ impl Schedule {
     #[must_use]
     pub fn after(&self, cutoff: Date) -> Self {
         let idx = self.dates.partition_point(|d| *d < cutoff);
-        Self {
-            dates: self.dates[idx..].to_vec(),
-            payments: self.payments[idx.min(self.payments.len())..].to_vec(),
-            stubs: StubReferences {
+        self.slice(
+            idx..self.dates.len(),
+            StubReferences {
                 front: self.stubs.front.filter(|_| idx == 0),
                 ..self.stubs
             },
-            generation: self.generation,
-        }
+        )
     }
 
     /// The schedule up to the last accrual date `<= cutoff`; may be
@@ -368,13 +366,27 @@ impl Schedule {
     #[must_use]
     pub fn until(&self, cutoff: Date) -> Self {
         let idx = self.dates.partition_point(|d| *d <= cutoff);
-        Self {
-            dates: self.dates[..idx].to_vec(),
-            payments: self.payments[..idx.saturating_sub(1)].to_vec(),
-            stubs: StubReferences {
+        self.slice(
+            0..idx,
+            StubReferences {
                 back: self.stubs.back.filter(|_| idx == self.dates.len()),
                 ..self.stubs
             },
+        )
+    }
+
+    /// The accrual dates in `range`, with their periods' payments. A
+    /// slice with no period left keeps no stub.
+    fn slice(&self, range: Range<usize>, stubs: StubReferences) -> Self {
+        let (periods, stubs) = if range.len() < 2 {
+            (0..0, StubReferences::default())
+        } else {
+            (range.start..range.end - 1, stubs)
+        };
+        Self {
+            dates: self.dates[range].to_vec(),
+            payments: self.payments[periods].to_vec(),
+            stubs,
             generation: self.generation,
         }
     }
@@ -938,6 +950,11 @@ impl<'a> BdcAdjuster<'a> {
         let mut kept: Vec<Date> = dates.iter().copied().filter(|&d| d < last).collect();
         kept.dedup();
         kept.push(last);
+        // A reference rolled onto (or past) its stub's far end leaves the
+        // stub a whole period after all: a daily stub date on a weekend.
+        let front = front.filter(|&r| kept.get(1).is_some_and(|&d| r < d));
+        let penultimate = kept.len().checked_sub(2).and_then(|i| kept.get(i));
+        let back = back.filter(|&r| penultimate.is_some_and(|&d| r > d));
         (kept, StubReferences { front, back })
     }
 }
@@ -2127,6 +2144,62 @@ mod tests {
                 ActActICMA.accrual_fraction(&p).unwrap().parts().0 > 0,
                 "{p:?}"
             );
+        }
+    }
+
+    /// A daily stub date on a weekend rolls onto the same business day
+    /// as its reference; the stub is then a whole day and builds.
+    #[test]
+    fn daily_stub_dates_on_weekends_build() {
+        let base = || {
+            daily(ymd(2022, Month::Mar, 14), ymd(2022, Month::Apr, 29))
+                .with_convention(BusinessDayConvention::Following)
+                .forwards()
+        };
+        let sunday_first = base()
+            .with_first_date(ymd(2022, Month::Mar, 20))
+            .build()
+            .unwrap();
+        let saturday_last = base()
+            .with_next_to_last_date(ymd(2022, Month::Apr, 23))
+            .build()
+            .unwrap();
+        // Like a merged weekend, each stub accrues as one regular period.
+        let front = sunday_first.periods().next().unwrap();
+        assert_eq!(
+            front.range(),
+            ymd(2022, Month::Mar, 14)..ymd(2022, Month::Mar, 21)
+        );
+        assert_eq!(front.reference(), front.range());
+        let back = saturday_last.periods().last().unwrap();
+        assert_eq!(back.reference(), back.range());
+    }
+
+    /// Every slice is a schedule `Schedule::new` (and so serde) accepts,
+    /// down to the empty and single-date ones.
+    #[test]
+    fn slices_pass_the_constructors_checks() {
+        let s = ScheduleBuilder::new(
+            ymd(2002, Month::Aug, 15),
+            ymd(2004, Month::Jan, 15),
+            Period::Months(6),
+            crate::calendars::NULL_CALENDAR,
+        )
+        .with_next_to_last_date(ymd(2003, Month::Dec, 1))
+        .build()
+        .unwrap();
+        let mut cutoff = ymd(2002, Month::Aug, 1);
+        while cutoff <= ymd(2004, Month::Feb, 1) {
+            for slice in [s.after(cutoff), s.until(cutoff)] {
+                let rebuilt = Schedule::new(
+                    slice.dates.clone(),
+                    slice.payments.clone(),
+                    slice.stubs,
+                    slice.generation,
+                );
+                assert_eq!(rebuilt, Ok(slice.clone()), "cutoff {cutoff}");
+            }
+            cutoff = cutoff.add_days(15).unwrap();
         }
     }
 

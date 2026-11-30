@@ -71,6 +71,9 @@ crate is pre-1.0 and they close silent-wrong-answer paths.
 
 ### Fixed
 
+- A schedule sliced by `after` or `until` down to one date or none kept
+  its stub reference, so it failed to deserialize and compared unequal
+  to other empty schedules.
 - ACT/ACT ICMA no longer treats February 28 as a month end on a bond
   that pays on the 28th. A long first coupon on such a bond stepped back
   to August 31 instead of August 28 (143/181 instead of 289/368). The

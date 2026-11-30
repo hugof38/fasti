@@ -187,3 +187,19 @@ def test_a_built_in_calendar_reprs_as_its_path() -> None:
     assert repr(us.NYSE) == "calendars.us.NYSE"
     assert repr(TARGET) == "calendars.TARGET"
     assert repr(us.NYSE.with_name("Acme")) == 'calendars.us.NYSE.with_name("Acme")'
+
+
+def test_schedule_pickles_from_before_payment_dates_still_load() -> None:
+    """0.2 pickled a date list bare, and a generated schedule as ten
+    arguments with no payment ones."""
+    rebuild = getattr(fasti._fasti, "_rebuild_schedule")
+    jan, jul = datetime.date(2025, 1, 15), datetime.date(2025, 7, 15)
+    assert rebuild([jan, jul], []) == Schedule.from_dates([jan, jul])
+    generated = (
+        jan, datetime.date(2026, 1, 15), Period.months(6), WEEKENDS_ONLY,
+        "Unadjusted", "Unadjusted", "Backward", True, None, None,
+    )
+    restored = rebuild(generated, [("after", jul)])
+    expected = Schedule(jan, datetime.date(2026, 1, 15), Period.months(6), WEEKENDS_ONLY).after(jul)
+    assert restored == expected
+    assert restored.payment_dates() == expected.payment_dates()
