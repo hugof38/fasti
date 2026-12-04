@@ -1,7 +1,7 @@
 [package]
 name = "fasti"
 description = "Dates, calendars, business-day conventions and day-count fractions for financial code. Native Rust, no_std, float-free; designed after QuantLib's ql/time."
-version = "0.3.0"
+version = "0.3.1"
 edition = "2024"
 rust-version = "1.90"
 license = "Apache-2.0 OR MIT"
@@ -18,6 +18,12 @@ authors = ["fasti contributors"]
 [features]
 default = []
 serde = ["dep:serde"]
+# Opt-in interop with the chrono ecosystem: From/TryFrom conversions
+# between fasti's Date/Weekday/Month and chrono's. fasti never uses
+# chrono internally — the custom serial-date representation stays.
+# chrono is flagged unmaintained (RUSTSEC-2026-0543); the feature is a
+# boundary conversion only, kept for users who still hold chrono dates.
+chrono = ["dep:chrono"]
 # Opt-in interop with jiff: From/TryFrom conversions between fasti's
 # Date/Weekday and jiff's civil types. fasti never uses jiff internally —
 # the custom serial-date representation stays. (Replaces the `chrono`
@@ -29,6 +35,7 @@ jiff = ["dep:jiff"]
 # serial-date representation is deliberate; see ARCHITECTURE.md.
 thiserror = { version = "2", default-features = false }
 serde = { version = "1", optional = true, default-features = false, features = ["alloc", "derive"] }
+chrono = { version = "0.4", optional = true, default-features = false }
 jiff = { version = "1", optional = true, default-features = false }
 
 [package.metadata.docs.rs]

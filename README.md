@@ -53,7 +53,7 @@ magnitude, not a promise.
 
 ## Comparison
 
-**Dates and times** — [`jiff`], [`time`], and the now-unmaintained [`chrono`]. Use them. fasti
+**Dates and times** — [`jiff`], [`time`], and [`chrono`] (now unmaintained). Use them. fasti
 is not competing: it has no clock, no time zones, and no resolution
 finer than a day. None of the three knows what a business day is.
 
@@ -125,15 +125,17 @@ Dates cross as `datetime.date` and year fractions come back as
 
 ```toml
 [dependencies]
-fasti = "0.2"
+fasti = "0.3"
 
-# Optional features (both off by default):
-#   serde — Serialize/Deserialize on the data types; dates as
-#           "YYYY-MM-DD", periods as "6M", every value validated on
-#           the way in
-#   jiff  — From/TryFrom conversions with jiff::civil::Date and
-#           jiff::civil::Weekday
-fasti = { version = "0.2", features = ["serde", "jiff"] }
+# Optional features (all off by default):
+#   serde  — Serialize/Deserialize on the data types; dates as
+#            "YYYY-MM-DD", periods as "6M", every value validated on
+#            the way in
+#   jiff   — From/TryFrom conversions with jiff::civil::Date and
+#            jiff::civil::Weekday
+#   chrono — the same with chrono::NaiveDate, chrono::Weekday and
+#            chrono::Month (chrono is unmaintained; see below)
+fasti = { version = "0.3", features = ["serde", "jiff"] }
 ```
 
 The minimum supported Rust version is **1.90** (edition 2024). CI
@@ -144,10 +146,12 @@ minor-version bump, never a patch.
 Using `jiff`? Enable the `jiff` feature and convert at the boundary —
 `let d: fasti::Date = civil_date.try_into()?;` (fallible only because
 fasti's supported range is 1901..=2199) and `jiff::civil::Date::from(d)`
-on the way out. fasti never uses jiff internally. (Earlier versions
-offered a `chrono` feature instead; chrono is now unmaintained,
-[RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543).
-From chrono, go through year, month and day: `Date::from_ymd`.)
+on the way out. The `chrono` feature does the same with
+`chrono::NaiveDate`. fasti never uses either internally. chrono is
+unmaintained
+([RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543));
+the feature is a boundary conversion only, kept so existing chrono
+users can keep converting, and jiff is the recommended replacement.
 
 ## Quickstart
 
