@@ -4,7 +4,7 @@
 //! after [QuantLib's `ql/time`](https://github.com/lballabio/QuantLib/tree/master/ql/time).
 //! Runtime deps: [`thiserror`] only; `#![no_std]`-compatible with `alloc`.
 //! Opt-in features: `serde` (validated formats: dates as `"YYYY-MM-DD"`,
-//! periods as `"6M"`) and `jiff` (conversions).
+//! periods as `"6M"`), and `chrono` and `jiff` (conversions).
 //!
 //! # Where to start
 //!
@@ -42,6 +42,8 @@ mod accrual;
 mod business_day;
 mod calendar;
 pub mod calendars;
+#[cfg(feature = "chrono")]
+mod chrono_interop;
 mod date;
 mod daycount;
 mod easter;

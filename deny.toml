@@ -12,7 +12,12 @@ all-features = true
 [advisories]
 version = 2
 yanked = "deny"
-ignore = []
+# chrono is unmaintained with no safe upgrade. It is reachable only
+# through the optional `chrono` interop feature, which converts at the
+# boundary and never runs chrono's code inside fasti.
+ignore = [
+    { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained; only the opt-in `chrono` interop feature depends on it" },
+]
 
 [licenses]
 version = 2
@@ -37,7 +42,8 @@ wildcards = "deny"
 # not a convenience choice. Anything that pulls in a clock, a timezone
 # database, or another date library contradicts the crate's premise.
 deny = [
-    { name = "chrono" },
+    # Only as the optional `chrono` interop feature's dependency.
+    { name = "chrono", wrappers = ["fasti"] },
     { name = "time" },
     # Only as the optional `jiff` interop feature's dependency.
     { name = "jiff", wrappers = ["fasti"] },

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-04
+
+`fasti` only; `fasti-dates` stays at 0.3.0, since the bindings do not
+change.
+
+### Added
+
+- The `chrono` feature is back, alongside `jiff`: `From`/`TryFrom`
+  between `Date`, `Weekday` and `Month` and chrono's types, as in 0.2.
+  0.3.0 removed it because chrono is unmaintained
+  ([RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543));
+  it stays opt-in, converts at the boundary only, and is the one
+  advisory `deny.toml` ignores. `jiff` remains the recommended choice.
+
 ## [0.3.0] - 2026-11-30
 
 The crate and `fasti-dates` at one version again. Schedules now keep
@@ -70,7 +84,7 @@ gave silently wrong answers.
 
 ### Removed
 
-- The `chrono` feature. chrono is unmaintained
+- The `chrono` feature (restored in 0.3.1). chrono is unmaintained
   ([RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543))
   with no safe upgrade. Convert from chrono through year, month and day
   (`Date::from_ymd`), or move to jiff, as the advisory recommends.
